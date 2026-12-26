@@ -64,42 +64,54 @@ export default function ChatPage() {
 
   return (
     <div className="flex flex-col h-screen bg-gray-50">
-      <header className="bg-white border-b px-6 py-4">
-        <h1 className="text-xl font-semibold text-gray-800">Twiggy Genie</h1>
-        <p className="text-sm text-gray-500">
-          Order food by chatting — veg, no peanut, Bengaluru
-        </p>
+      <header className="bg-white border-b shadow-sm px-6 py-4">
+        <div className="flex items-center gap-3">
+          <div className="h-10 w-10 rounded-full bg-green-600 text-white flex items-center justify-center text-lg font-bold">
+            T
+          </div>
+          <div>
+            <h1 className="text-xl font-semibold text-gray-900">Twiggy Genie</h1>
+            <p className="text-sm text-gray-500">
+              Order food by chatting — veg, no peanut, Bengaluru
+            </p>
+          </div>
+        </div>
       </header>
 
       <main className="flex-1 overflow-y-auto px-4 py-6">
         <div className="max-w-2xl mx-auto space-y-4">
           {messages.length === 0 && (
-            <div className="text-center text-gray-400 mt-16">
-              <p className="text-lg">What would you like to eat today?</p>
+            <div className="text-center text-gray-500 mt-16">
+              <div className="text-4xl mb-3">🍽️</div>
+              <p className="text-lg font-medium text-gray-700">
+                What would you like to eat today?
+              </p>
               <p className="text-sm mt-2">
                 Try: &quot;Show me dosa places in Bengaluru&quot;
               </p>
             </div>
           )}
+
           {messages.map((m, i) => (
             <div
               key={i}
               className={`flex ${m.role === "user" ? "justify-end" : "justify-start"}`}
             >
               <div
-                className={`max-w-[80%] rounded-2xl px-4 py-2 whitespace-pre-wrap ${
+                className={`max-w-[80%] rounded-2xl px-4 py-2.5 whitespace-pre-wrap shadow-sm ${
                   m.role === "user"
-                    ? "bg-green-600 text-white"
-                    : "bg-white text-gray-800 border"
+                    ? "bg-green-600 text-white rounded-br-sm"
+                    : "bg-white text-gray-900 border border-gray-200 rounded-bl-sm"
                 }`}
               >
                 {m.content}
               </div>
             </div>
           ))}
+
           {loading && (
             <div className="flex justify-start">
-              <div className="bg-white border rounded-2xl px-4 py-2 text-gray-400">
+              <div className="bg-white border border-gray-200 rounded-2xl px-4 py-2.5 text-gray-400 shadow-sm">
                 Twiggy is thinking…
               </div>
             </div>
@@ -115,12 +127,12 @@ export default function ChatPage() {
             onChange={(e) => setInput(e.target.value)}
             onKeyDown={(e) => e.key === "Enter" && send()}
             placeholder="Type your message…"
-            className="flex-1 border rounded-full px-4 py-2 outline-none focus:ring-2 focus:ring-green-500"
+            className="flex-1 border border-gray-300 rounded-full px-4 py-2.5 text-gray-900 placeholder:text-gray-400 outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent"
           />
           <button
             onClick={send}
             disabled={loading}
-            className="bg-green-600 text-white rounded-full px-6 py-2 disabled:opacity-50"
+            className="bg-green-600 hover:bg-green-700 text-white rounded-full px-6 py-2.5 font-medium disabled:opacity-50 transition"
           >
             Send
           </button>
