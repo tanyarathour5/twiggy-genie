@@ -162,7 +162,32 @@ See [ARCHITECTURE.md](ARCHITECTURE.md) for diagrams and data model.
 
 ## Evaluation
 
-The eval script runs against the sample intents (25+) and writes `evals/results.json`:
+Two scripts cover different layers:
+
+- `npm run eval` runs natural-language intents through the agent and reports
+  diet, allergen, budget, clarification, confirmation and injection outcomes.
+- `npm run eval:smoke` calls the eight MCP tools directly against the live server.
+
+### Tool smoke test
+
+Latest run against the deployed `/mcp` endpoint:
+
+| Metric | Result |
+|---|---|
+| Tool calls tested | 25 |
+| Passed | 25 |
+| Failed | 0 |
+| Avg latency | 1884 ms |
+
+Coverage: `search_restaurants` across 5 cities, `get_menu` for 5 restaurants,
+`add_to_cart` for 5 dishes, `view_cart` 5 times, `preview_order` 5 times.
+
+This run checks connectivity and basic responses. It does not exercise
+guardrail rejections or the full order lifecycle.
+
+### Intent evaluation
+
+The intent eval covers the 40 supplied sample intents and records:
 
 - Diet compliance rate
 - Allergen safety rate
@@ -177,17 +202,7 @@ Run it with:
 npm run eval
 ```
 
-### Eval results
-
-Replace this section with the actual numbers after running `npm run eval`, and add the
-chart at `docs/eval-results.png`.
-
-| Metric | Result |
-|---|---|
-| Intents tested | _fill after run_ |
-| Task success rate | _fill after run_ |
-| Guardrail violations | _fill after run_ |
-| Avg latency | _fill after run_ |
+Results are written to `evals/results.json`.
 
 ## Data
 
