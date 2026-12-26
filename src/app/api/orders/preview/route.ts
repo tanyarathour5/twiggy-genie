@@ -8,12 +8,10 @@ export async function POST(req: NextRequest) {
   const user = await getUserFromToken(req.headers.get("authorization"));
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
-  const { data: cart } = await supabaseAdmin
-    .from("carts").select("*").eq("user_id", user.id).maybeSingle();
+  const { data: cart } = await supabaseAdmin().from("carts").select("*").eq("user_id", user.id).maybeSingle();
   if (!cart) return NextResponse.json({ error: "Cart empty" }, { status: 400 });
 
-  const { data: items } = await supabaseAdmin
-    .from("cart_items").select("*").eq("cart_id", cart.id);
+  const { data: items } = await supabaseAdmin().from("cart_items").select("*").eq("cart_id", cart.id);
 
   const total = (items || []).reduce((s, i) => s + i.unit_price * i.quantity, 0);
 

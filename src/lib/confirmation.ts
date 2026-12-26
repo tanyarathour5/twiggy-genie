@@ -17,8 +17,7 @@ export async function createConfirmation(
   total: number,
 ) {
   const cartHash = hashCart(items, total);
-  const { data, error } = await supabaseAdmin
-    .from("confirmations")
+  const { data, error } = await supabaseAdmin().from("confirmations")
     .insert({
       user_id: userId,
       cart_hash: cartHash,
@@ -38,8 +37,7 @@ export async function validateConfirmation(
   items: { dish_id: string; quantity: number }[],
   total: number,
 ) {
-  const { data } = await supabaseAdmin
-    .from("confirmations")
+  const { data } = await supabaseAdmin().from("confirmations")
     .select("*")
     .eq("id", confirmationId)
     .eq("user_id", userId)
@@ -55,8 +53,7 @@ export async function validateConfirmation(
 }
 
 export async function claimConfirmation(confirmationId: string, userId: string) {
-  const { data } = await supabaseAdmin
-    .from("confirmations")
+  const { data } = await supabaseAdmin().from("confirmations")
     .update({ used: true })
     .eq("id", confirmationId)
     .eq("user_id", userId)
@@ -67,8 +64,7 @@ export async function claimConfirmation(confirmationId: string, userId: string) 
 }
 
 export async function releaseConfirmation(confirmationId: string) {
-  await supabaseAdmin
-    .from("confirmations")
+  await supabaseAdmin().from("confirmations")
     .update({ used: false })
     .eq("id", confirmationId);
 }

@@ -7,13 +7,11 @@ export async function GET(
 ) {
   const { id } = await params;
 
-  const { data: restaurant } = await supabaseAdmin
-    .from("restaurants").select("*").eq("id", id).single();
+  const { data: restaurant } = await supabaseAdmin().from("restaurants").select("*").eq("id", id).single();
 
   if (!restaurant) return NextResponse.json({ error: "Not found" }, { status: 404 });
 
-  const { data: dishes } = await supabaseAdmin
-    .from("dishes").select("*").eq("restaurant_id", id);
+  const { data: dishes } = await supabaseAdmin().from("dishes").select("*").eq("restaurant_id", id);
 
   // Simple ETA: prep_minutes + fixed travel estimate
   const withEta = (dishes || []).map((d) => ({

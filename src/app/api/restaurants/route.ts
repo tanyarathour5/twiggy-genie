@@ -8,7 +8,7 @@ export async function GET(req: NextRequest) {
   const cuisine = p.get("cuisine");
   const minRating = p.get("rating");
 
-  let q = supabaseAdmin.from("restaurants").select("*").eq("is_open", true);
+  let q = supabaseAdmin().from("restaurants").select("*").eq("is_open", true);
   if (city) q = q.eq("city", city);
   if (cuisine) q = q.ilike("cuisine", `%${cuisine}%`);
   if (minRating) q = q.gte("rating", Number(minRating));

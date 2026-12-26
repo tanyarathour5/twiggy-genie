@@ -9,7 +9,7 @@ export async function POST(req: NextRequest) {
     // Fresh user banao
     const email = `eval_${Date.now()}_${Math.random().toString(36).slice(2)}@twiggy.test`;
     const { data: authUser, error: authErr } =
-      await supabaseAdmin.auth.admin.createUser({
+      await supabaseAdmin().auth.admin.createUser({
         email,
         password: "eval-password-123",
         email_confirm: true,
@@ -17,7 +17,7 @@ export async function POST(req: NextRequest) {
     if (authErr) throw authErr;
 
     // Profile banao
-    const { error: profErr } = await supabaseAdmin.from("profiles").insert({
+    const { error: profErr } = await supabaseAdmin().from("profiles").insert({
       id: authUser.user.id,
       email,
       city,

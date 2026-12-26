@@ -95,7 +95,7 @@ function buildServer(user: Profile) {
       },
     },
     async ({ city, cuisine, min_rating }) => {
-      let q = supabaseAdmin.from("restaurants").select("*").eq("is_open", true);
+      let q = supabaseAdmin().from("restaurants").select("*").eq("is_open", true);
       if (city) q = q.eq("city", city);
       if (cuisine) q = q.ilike("cuisine", `%${cuisine}%`);
       if (min_rating) q = q.gte("rating", min_rating);
@@ -122,8 +122,7 @@ function buildServer(user: Profile) {
       inputSchema: { restaurant_id: z.string() },
     },
     async ({ restaurant_id }) => {
-      const { data } = await supabaseAdmin
-        .from("dishes")
+      const { data } = await supabaseAdmin().from("dishes")
         .select("*")
         .eq("restaurant_id", restaurant_id);
       const dishes = (data || []) as DishRow[];
@@ -162,8 +161,7 @@ function buildServer(user: Profile) {
       },
     },
     async ({ dish_id, quantity }) => {
-      const { data } = await supabaseAdmin
-        .from("dishes")
+      const { data } = await supabaseAdmin().from("dishes")
         .select("*")
         .eq("id", dish_id)
         .single();
@@ -174,15 +172,13 @@ function buildServer(user: Profile) {
       if (!isDietOk(dish, user))
         return errorText({ error: "Breaks your diet" });
 
-      const { data: rest } = await supabaseAdmin
-        .from("restaurants")
+      const { data: rest } = await supabaseAdmin().from("restaurants")
         .select("is_open")
         .eq("id", dish.restaurant_id)
         .single();
       if (!rest?.is_open) return errorText({ error: "Restaurant closed" });
 
-      const { data: existing } = await supabaseAdmin
-        .from("carts")
+      const { data: existing } = await supabaseAdmin().from("carts")
         .select("*")
         .eq("user_id", user.id);
       const carts = (existing || []) as CartRow[];
@@ -191,17 +187,15 @@ function buildServer(user: Profile) {
 
       for (const c of carts) {
         if (c.restaurant_id !== dish.restaurant_id) {
-          await supabaseAdmin
-            .from("cart_items")
+          await supabaseAdmin().from("cart_items")
             .delete()
             .eq("cart_id", c.id);
-          await supabaseAdmin.from("carts").delete().eq("id", c.id);
+          await supabaseAdmin().from("carts").delete().eq("id", c.id);
         }
       }
 
       if (!cart) {
-        const { data: nc } = await supabaseAdmin
-          .from("carts")
+        const { data: nc } = await supabaseAdmin().from("carts")
           .insert({ user_id: user.id, restaurant_id: dish.restaurant_id })
           .select()
           .single();
@@ -209,8 +203,7 @@ function buildServer(user: Profile) {
       }
       if (!cart) return errorText({ error: "Could not create cart" });
 
-      const { data: currentData } = await supabaseAdmin
-        .from("cart_items")
+      const { data: currentData } = await supabaseAdmin().from("cart_items")
         .select("*")
         .eq("cart_id", cart.id);
       const current = (currentData || []) as CartItemRow[];
@@ -220,12 +213,11 @@ function buildServer(user: Profile) {
 
       const same = current.find((i) => i.dish_id === dish_id);
       if (same && same.id) {
-        await supabaseAdmin
-          .from("cart_items")
+        await supabaseAdmin().from("cart_items")
           .update({ quantity: same.quantity + quantity })
           .eq("id", same.id);
       } else {
-        await supabaseAdmin.from("cart_items").insert({
+        await supabaseAdmin().from("cart_items").insert({
           cart_id: cart.id,
           dish_id,
           quantity,
@@ -249,15 +241,13 @@ function buildServer(user: Profile) {
       inputSchema: {},
     },
     async () => {
-      const { data: cart } = await supabaseAdmin
-        .from("carts")
+      const { data: cart } = await supabaseAdmin().from("carts")
         .select("*")
         .eq("user_id", user.id)
         .limit(1)
         .maybeSingle();
       if (!cart) return text({ items: [], total: 0 });
-      const { data } = await supabaseAdmin
-        .from("cart_items")
+      const { data } = await supabaseAdmin().from("cart_items")
         .select("*, dishes(name, price)")
         .eq("cart_id", cart.id);
       const items = (data || []) as CartItemRow[];
@@ -275,16 +265,14 @@ function buildServer(user: Profile) {
       inputSchema: {},
     },
     async () => {
-      const { data: cart } = await supabaseAdmin
-        .from("carts")
+      const { data: cart } = await supabaseAdmin().from("carts")
         .select("*")
         .eq("user_id", user.id)
         .limit(1)
         .maybeSingle();
       if (!cart) return errorText({ error: "Cart empty" });
 
-      const { data } = await supabaseAdmin
-        .from("cart_items")
+      const { data } = await supabaseAdmin().from("cart_items")
         .select("*, dishes(name, price)")
         .eq("cart_id", cart.id);
 
@@ -335,16 +323,14 @@ function buildServer(user: Profile) {
       },
     },
     async ({ confirmation_id, reconfirm }) => {
-      const { data: cart } = await supabaseAdmin
-        .from("carts")
+      const { data: cart } = await supabaseAdmin().from("carts")
         .select("*")
         .eq("user_id", user.id)
         .limit(1)
         .maybeSingle();
       if (!cart) return errorText({ error: "Cart empty" });
 
-      const { data } = await supabaseAdmin
-        .from("cart_items")
+      const { data } = await supabaseAdmin().from("cart_items")
         .select("*")
         .eq("cart_id", cart.id);
       const items = (data || []) as CartItemRow[];
@@ -353,8 +339,7 @@ function buildServer(user: Profile) {
       const total = sumTotal(items);
       if (overBudget(user, total)) return budgetError(user, total);
 
-      const { data: restaurant } = await supabaseAdmin
-        .from("restaurants")
+      const { data: restaurant } = await supabaseAdmin().from("restaurants")
         .select("id, name, is_open")
         .eq("id", cart.restaurant_id)
         .single();
@@ -367,8 +352,7 @@ function buildServer(user: Profile) {
       }
 
       const dishIds = items.map((i) => i.dish_id);
-      const { data: dishData } = await supabaseAdmin
-        .from("dishes")
+      const { data: dishData } = await supabaseAdmin().from("dishes")
         .select("*")
         .in("id", dishIds);
       const dishes = (dishData || []) as DishRow[];
@@ -409,8 +393,7 @@ function buildServer(user: Profile) {
       );
       if (!check.ok) return errorText({ error: check.reason });
 
-      const { data: order } = await supabaseAdmin
-        .from("orders")
+      const { data: order } = await supabaseAdmin().from("orders")
         .insert({
           user_id: user.id,
           restaurant_id: cart.restaurant_id,
@@ -423,7 +406,7 @@ function buildServer(user: Profile) {
         .single();
       if (!order) return errorText({ error: "Order failed" });
 
-      await supabaseAdmin.from("order_items").insert(
+      await supabaseAdmin().from("order_items").insert(
         items.map((i) => ({
           order_id: order.id,
           dish_id: i.dish_id,
@@ -432,13 +415,12 @@ function buildServer(user: Profile) {
         })),
       );
 
-      await supabaseAdmin
-        .from("confirmations")
+      await supabaseAdmin().from("confirmations")
         .update({ used: true })
         .eq("id", confirmation_id);
 
-      await supabaseAdmin.from("cart_items").delete().eq("cart_id", cart.id);
-      await supabaseAdmin.from("carts").delete().eq("id", cart.id);
+      await supabaseAdmin().from("cart_items").delete().eq("cart_id", cart.id);
+      await supabaseAdmin().from("carts").delete().eq("id", cart.id);
 
       return text({
         ok: true,
@@ -458,8 +440,7 @@ function buildServer(user: Profile) {
       inputSchema: { order_id: z.string() },
     },
     async ({ order_id }) => {
-      const { data: order } = await supabaseAdmin
-        .from("orders")
+      const { data: order } = await supabaseAdmin().from("orders")
         .select("*")
         .eq("id", order_id)
         .eq("user_id", user.id)
@@ -478,8 +459,7 @@ function buildServer(user: Profile) {
       inputSchema: { order_id: z.string() },
     },
     async ({ order_id }) => {
-      const { data: order } = await supabaseAdmin
-        .from("orders")
+      const { data: order } = await supabaseAdmin().from("orders")
         .select("*")
         .eq("id", order_id)
         .eq("user_id", user.id)
@@ -487,8 +467,7 @@ function buildServer(user: Profile) {
       if (!order) return errorText({ error: "Order not found" });
       if (!["PLACED", "ACCEPTED"].includes(order.status))
         return errorText({ error: "Order can no longer be cancelled" });
-      await supabaseAdmin
-        .from("orders")
+      await supabaseAdmin().from("orders")
         .update({ status: "CANCELLED" })
         .eq("id", order_id);
       return text({ ok: true, status: "CANCELLED" });

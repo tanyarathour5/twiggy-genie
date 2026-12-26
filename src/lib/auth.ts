@@ -8,8 +8,7 @@ export async function getUserFromToken(authHeader: string | null) {
     );
     if (decoded.exp < Date.now()) return null;
 
-    const { data: profile } = await supabaseAdmin
-      .from("profiles")
+    const { data: profile } = await supabaseAdmin().from("profiles")
       .select("*")
       .eq("id", decoded.userId)
       .single();
