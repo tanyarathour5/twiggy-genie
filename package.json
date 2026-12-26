@@ -10,6 +10,7 @@
   },
   "dependencies": {
     "@ai-sdk/google": "^4.0.149",
+    "@google/generative-ai": "^0.24.1",
     "@modelcontextprotocol/sdk": "^1.32.3",
     "@supabase/supabase-js": "^2.121.0",
     "ai": "^7.1.20",
