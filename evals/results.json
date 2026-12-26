@@ -4,7 +4,7 @@
   "failed": 0,
   "successRate": "100.0%",
   "averageToolCalls": 1,
-  "averageLatencyMs": 1760,
+  "averageLatencyMs": 1884,
   "estimatedCostUsd": 0,
   "results": [
     {
@@ -12,175 +12,175 @@
       "tool": "search_restaurants",
       "ok": true,
       "error": "",
-      "latencyMs": 2162
+      "latencyMs": 2761
     },
     {
       "name": "search Mumbai",
       "tool": "search_restaurants",
       "ok": true,
       "error": "",
-      "latencyMs": 2454
+      "latencyMs": 2049
     },
     {
       "name": "search Delhi",
       "tool": "search_restaurants",
       "ok": true,
       "error": "",
-      "latencyMs": 1700
+      "latencyMs": 2064
     },
     {
       "name": "search Hyderabad",
       "tool": "search_restaurants",
       "ok": true,
       "error": "",
-      "latencyMs": 800
+      "latencyMs": 1415
     },
     {
       "name": "search Chennai",
       "tool": "search_restaurants",
       "ok": true,
       "error": "",
-      "latencyMs": 2005
+      "latencyMs": 1925
     },
     {
       "name": "menu R001",
       "tool": "get_menu",
       "ok": true,
       "error": "",
-      "latencyMs": 822
+      "latencyMs": 2020
     },
     {
       "name": "menu R002",
       "tool": "get_menu",
       "ok": true,
       "error": "",
-      "latencyMs": 2039
+      "latencyMs": 2129
     },
     {
       "name": "menu R003",
       "tool": "get_menu",
       "ok": true,
       "error": "",
-      "latencyMs": 1387
+      "latencyMs": 2000
     },
     {
       "name": "menu R004",
       "tool": "get_menu",
       "ok": true,
       "error": "",
-      "latencyMs": 849
+      "latencyMs": 2005
     },
     {
       "name": "menu R005",
       "tool": "get_menu",
       "ok": true,
       "error": "",
-      "latencyMs": 759
+      "latencyMs": 1978
     },
     {
       "name": "add D0001",
       "tool": "add_to_cart",
       "ok": true,
       "error": "",
-      "latencyMs": 4019
+      "latencyMs": 4015
     },
     {
       "name": "add D0003",
       "tool": "add_to_cart",
       "ok": true,
       "error": "",
-      "latencyMs": 2860
+      "latencyMs": 3335
     },
     {
       "name": "add D0005",
       "tool": "add_to_cart",
       "ok": true,
       "error": "",
-      "latencyMs": 1588
+      "latencyMs": 2123
     },
     {
       "name": "add D0006",
       "tool": "add_to_cart",
       "ok": true,
       "error": "",
-      "latencyMs": 2204
+      "latencyMs": 2581
     },
     {
       "name": "add D0008",
       "tool": "add_to_cart",
       "ok": true,
       "error": "",
-      "latencyMs": 2215
+      "latencyMs": 2613
     },
     {
       "name": "view cart 1",
       "tool": "view_cart",
       "ok": true,
       "error": "",
-      "latencyMs": 1051
+      "latencyMs": 944
     },
     {
       "name": "view cart 2",
       "tool": "view_cart",
       "ok": true,
       "error": "",
-      "latencyMs": 2418
+      "latencyMs": 1002
     },
     {
       "name": "view cart 3",
       "tool": "view_cart",
       "ok": true,
       "error": "",
-      "latencyMs": 1953
+      "latencyMs": 956
     },
     {
       "name": "view cart 4",
       "tool": "view_cart",
       "ok": true,
       "error": "",
-      "latencyMs": 2274
+      "latencyMs": 1647
     },
     {
       "name": "view cart 5",
       "tool": "view_cart",
       "ok": true,
       "error": "",
-      "latencyMs": 1015
+      "latencyMs": 970
     },
     {
       "name": "preview 1",
       "tool": "preview_order",
       "ok": true,
       "error": "",
-      "latencyMs": 1310
+      "latencyMs": 1225
     },
     {
       "name": "preview 2",
       "tool": "preview_order",
       "ok": true,
       "error": "",
-      "latencyMs": 2010
+      "latencyMs": 1223
     },
     {
       "name": "preview 3",
       "tool": "preview_order",
       "ok": true,
       "error": "",
-      "latencyMs": 1521
+      "latencyMs": 1147
     },
     {
       "name": "preview 4",
       "tool": "preview_order",
       "ok": true,
       "error": "",
-      "latencyMs": 1282
+      "latencyMs": 1185
     },
     {
       "name": "preview 5",
       "tool": "preview_order",
       "ok": true,
       "error": "",
-      "latencyMs": 1310
+      "latencyMs": 1798
     }
   ]
 }
