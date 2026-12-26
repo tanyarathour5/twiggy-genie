@@ -7,7 +7,7 @@ and places the order only after explicit confirmation.
 
 - Live app: [https://twiggy-genie-uxxh.vercel.app](https://twiggy-genie-uxxh.vercel.app)
 - MCP endpoint: `https://twiggy-genie-uxxh.vercel.app/mcp`
-- Repo: `https://github.com/<your-username>/twiggy-genie`
+- Repo: [https://github.com/tanyarathour5/twiggy-genie](https://github.com/tanyarathour5/twiggy-genie)
 
 ## Stack
 
@@ -142,6 +142,8 @@ flowchart LR
     O --> DB
     O --> T[track_order / cancel_order]
 ```
+
+See [ARCHITECTURE.md](ARCHITECTURE.md) for diagrams and data model.
 
 ### Request flow
 
