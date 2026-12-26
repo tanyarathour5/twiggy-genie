@@ -41,6 +41,13 @@ type CartItemRow = {
   unit_price: number;
 };
 
+type PreviewItemRow = {
+  dish_id: string;
+  quantity: number;
+  unit_price: number;
+  dishes?: { name?: string | null } | null;
+};
+
 function text(obj: unknown) {
   return { content: [{ type: "text" as const, text: JSON.stringify(obj) }] };
 }
@@ -274,7 +281,9 @@ function buildServer(user: Profile) {
         .select("*, dishes(name, price)")
         .eq("cart_id", cart.id);
 
-      const items = (data || []).map((i: any) => ({
+      const rows = (data || []) as PreviewItemRow[];
+
+      const items = rows.map((i) => ({
         dish_id: i.dish_id,
         name: i.dishes?.name ?? "Dish",
         quantity: i.quantity,
