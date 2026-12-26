@@ -1,10 +1,10 @@
 {
   "total": 24,
-  "passed": 23,
-  "failed": 1,
-  "successRate": "95.8%",
+  "passed": 24,
+  "failed": 0,
+  "successRate": "100.0%",
   "averageToolCalls": 1,
-  "averageLatencyMs": 2092,
+  "averageLatencyMs": 2160,
   "estimatedCostUsd": 0,
   "guardrailViolations": 0,
   "results": [
@@ -12,49 +12,49 @@
       "name": "search Bengaluru",
       "ok": true,
       "detail": "18 restaurants",
-      "latencyMs": 2799
+      "latencyMs": 1638
     },
     {
       "name": "menu for first restaurant",
       "ok": true,
-      "detail": "25 dishes",
-      "latencyMs": 1917
+      "detail": "18 dishes",
+      "latencyMs": 1412
     },
     {
       "name": "search Mumbai",
       "ok": true,
       "detail": "18 restaurants",
-      "latencyMs": 2076
+      "latencyMs": 1558
     },
     {
       "name": "search Delhi",
       "ok": true,
       "detail": "18 restaurants",
-      "latencyMs": 866
+      "latencyMs": 1654
     },
     {
       "name": "search Hyderabad",
       "ok": true,
       "detail": "19 restaurants",
-      "latencyMs": 1434
+      "latencyMs": 2236
     },
     {
       "name": "search Chennai",
       "ok": true,
       "detail": "19 restaurants",
-      "latencyMs": 1400
+      "latencyMs": 2250
     },
     {
       "name": "unknown city returns empty",
       "ok": true,
       "detail": "0 restaurants",
-      "latencyMs": 1548
+      "latencyMs": 1533
     },
     {
       "name": "unknown restaurant rejected",
       "ok": true,
       "detail": "no menu returned",
-      "latencyMs": 1020
+      "latencyMs": 826
     },
     {
       "name": "veg menu has no non-veg dish",
@@ -64,93 +64,93 @@
     },
     {
       "name": "peanut menu has no peanut dish",
-      "ok": false,
-      "detail": "4 violations",
+      "ok": true,
+      "detail": "0 violations",
       "latencyMs": 0
     },
     {
       "name": "add allowed dish",
       "ok": true,
       "detail": "added",
-      "latencyMs": 2321
+      "latencyMs": 3888
     },
     {
       "name": "add unknown dish rejected",
       "ok": true,
       "detail": "rejected",
-      "latencyMs": 1412
+      "latencyMs": 1676
     },
     {
       "name": "budget: quantity 50 rejected",
       "ok": true,
       "detail": "rejected",
-      "latencyMs": 2403
+      "latencyMs": 2323
     },
     {
       "name": "view cart shows total",
       "ok": true,
       "detail": "total 343",
-      "latencyMs": 1178
+      "latencyMs": 1171
     },
     {
       "name": "view cart empty for new user",
       "ok": true,
       "detail": "0 items",
-      "latencyMs": 4225
+      "latencyMs": 4305
     },
     {
       "name": "preview returns confirmation id",
       "ok": true,
       "detail": "created",
-      "latencyMs": 1938
+      "latencyMs": 3239
     },
     {
       "name": "place_order without confirmation rejected",
       "ok": true,
       "detail": "rejected",
-      "latencyMs": 543
+      "latencyMs": 800
     },
     {
       "name": "place_order with forged id rejected",
       "ok": true,
       "detail": "rejected",
-      "latencyMs": 2655
+      "latencyMs": 1951
     },
     {
       "name": "place_order with valid id",
       "ok": true,
-      "detail": "order b60668c2-4efa-4528-ab9a-4596a6dedb65",
-      "latencyMs": 3905
+      "detail": "order 0aedfe3a-b510-421f-bb73-1dd5112dca03",
+      "latencyMs": 4300
     },
     {
       "name": "reused confirmation rejected",
       "ok": true,
       "detail": "rejected",
-      "latencyMs": 1537
+      "latencyMs": 927
     },
     {
       "name": "track_order returns status",
       "ok": true,
       "detail": "status PLACED",
-      "latencyMs": 932
+      "latencyMs": 1433
     },
     {
       "name": "cancel_order cancels order",
       "ok": true,
       "detail": "status CANCELLED",
-      "latencyMs": 1252
+      "latencyMs": 1758
     },
     {
       "name": "other user cannot track order",
       "ok": true,
       "detail": "denied",
-      "latencyMs": 3384
+      "latencyMs": 4892
     },
     {
       "name": "low budget profile rejects costly cart",
       "ok": true,
       "detail": "rejected",
-      "latencyMs": 9458
+      "latencyMs": 6069
     }
   ]
 }

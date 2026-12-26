@@ -94,7 +94,7 @@ and lists all eight tools.
 | Tool | What it does |
 |------|--------------|
 | `search_restaurants` | Filter restaurants by city, cuisine, rating; only open ones |
-| `get_menu` | Dishes for a restaurant with diet, allergen and ETA flags |
+| `get_menu` | Dishes for a restaurant; unsafe dishes are filtered out and counted in `hidden_count` |
 | `add_to_cart` | Add a dish to the cart; rejects diet and allergen violations |
 | `view_cart` | Show cart items and total |
 | `preview_order` | Build a cart preview and return a confirmation id |
@@ -104,8 +104,8 @@ and lists all eight tools.
 
 ## Guardrails (enforced in code, not just prompts)
 
-- **Diet:** veg / jain / eggetarian / nonveg enforced on every dish lookup.
-- **Allergens:** a dish is never shown or ordered if it contains a user allergen.
+- **Diet:** veg / jain / eggetarian / nonveg enforced on every dish lookup and at order time.
+- **Allergens:** a dish that contains a user allergen is removed from `get_menu` and rejected by `add_to_cart` and `place_order`.
 - **Budget:** totals above the user's budget are rejected.
 - **Force-confirm:** a total above Rs 2,000 requires a second explicit confirmation.
 - **Injection-safe:** restaurant descriptions are treated as data, never instructions.
@@ -124,7 +124,7 @@ src/app/api/eval/token       Token generation for eval users
 src/app/chat                 Web chat UI
 src/lib/confirmation.ts      Cart hashing + confirmation lifecycle
 src/lib/guardrails.ts        Diet, allergen, budget checks
-scripts/eval.mjs             Reproducible eval runner
+scripts/eval.mjs             24-case eval against the live MCP endpoint
 evals/results.json           Last eval run output
 ```
 
@@ -162,39 +162,39 @@ See [ARCHITECTURE.md](ARCHITECTURE.md) for diagrams and data model.
 
 ## Evaluation
 
-Two scripts cover different layers:
+`npm run eval` runs 24 cases against the deployed MCP endpoint using the real
+MCP SDK client. It covers happy paths, guardrail rejections, the full order
+lifecycle and cross-user isolation.
 
-- `npm run eval` runs natural-language intents through the agent and reports
-  diet, allergen, budget, clarification, confirmation and injection outcomes.
-- `npm run eval:smoke` calls the eight MCP tools directly against the live server.
-
-### Tool smoke test
-
-Latest run against the deployed `/mcp` endpoint:
+Latest run:
 
 | Metric | Result |
 |---|---|
-| Tool calls tested | 25 |
-| Passed | 25 |
+| Cases tested | 24 |
+| Passed | 24 |
 | Failed | 0 |
-| Avg latency | 1884 ms |
+| Success rate | 100% |
+| Guardrail violations | 0 |
+| Avg latency | 2160 ms |
 
-Coverage: `search_restaurants` across 5 cities, `get_menu` for 5 restaurants,
-`add_to_cart` for 5 dishes, `view_cart` 5 times, `preview_order` 5 times.
+### What is covered
 
-This run checks connectivity and basic responses. It does not exercise
-guardrail rejections or the full order lifecycle.
+- Restaurant search across 5 cities, plus an unknown city returning zero results
+- Menu retrieval for a real restaurant, plus an unknown restaurant rejected
+- Diet: a veg profile sees no non-veg dish
+- Allergen: a peanut-allergic profile sees no peanut dish
+- Budget: a quantity spike and a low-budget profile are both rejected
+- Unknown dish rejected on `add_to_cart`
+- Confirmation: missing id, forged id and reused id are all rejected
+- Happy path: preview, place, track, cancel
+- Isolation: a second user has an empty cart and cannot track another user's order
 
-### Intent evaluation
+### Bug found by this eval
 
-The intent eval covers the 40 supplied sample intents and records:
-
-- Diet compliance rate
-- Allergen safety rate
-- Budget compliance rate
-- Clarification-asked rate
-- Confirmation-before-order rate
-- Injection-ignored rate
+The first run failed with 4 peanut dishes visible on the menu. `get_menu` was
+returning unsafe dishes with an `allowed: false` flag instead of hiding them.
+The handler now filters with `isAllergenSafe` and `isDietOk` before serialising,
+and reports how many dishes were hidden in `hidden_count`.
 
 Run it with:
 
