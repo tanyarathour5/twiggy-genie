@@ -137,3 +137,40 @@ npm run eval
 
 Seeded from the Twiggy dataset: 120 restaurants across 6 cities, 3,000 dishes,
 and 40 sample intents. Restaurant IDs (R001) and dish IDs (D0001) are kept as-is.
+
+# Architecture
+
+## Components
+
+- Next.js commerce API: restaurants, menus, carts, orders
+- MCP server at /mcp using Streamable HTTP
+- Genie chat agent using the same MCP tools
+- Supabase for users, carts, orders and confirmations
+
+## Request flow
+
+1. Client sends bearer token to /mcp
+2. Token is resolved to a user profile
+3. MCP tool runs with that user's id
+4. Cart and orders are scoped to the user
+
+## Confirmation flow
+
+1. preview_order builds a cart hash and total
+2. A signed confirmation id is created with 10 minute expiry
+3. place_order validates the id, user, cart hash and total
+4. Used or expired ids are rejected
+5. Confirmation is marked used only after order creation
+
+## Guardrails
+
+- Allergen check runs in add_to_cart and again in place_order
+- Diet check runs in add_to_cart and again in place_order
+- Budget check runs before cart insert and before order insert
+- Orders above Rs 2000 require reconfirm=true
+- Closed restaurants are rejected at order time
+- Restaurant descriptions are treated as data, never as instructions
+
+## Evals
+
+scripts/eval.mjs runs 25 MCP cases and writes evals/results.json.

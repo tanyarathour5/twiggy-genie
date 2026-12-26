@@ -45,6 +45,13 @@ function text(obj: unknown) {
   return { content: [{ type: "text" as const, text: JSON.stringify(obj) }] };
 }
 
+function errorText(obj: unknown) {
+  return {
+    content: [{ type: "text" as const, text: JSON.stringify(obj) }],
+    isError: true,
+  };
+}
+
 function sumTotal(items: CartItemRow[]) {
   return items.reduce((s, i) => s + i.unit_price * i.quantity, 0);
 }
@@ -58,7 +65,7 @@ function overBudget(user: Profile, total: number) {
 }
 
 function budgetError(user: Profile, total: number) {
-  return text({
+  return errorText({
     error: `Over budget: total Rs ${total} exceeds your budget of Rs ${user.budget}.`,
     total,
     budget: user.budget,
@@ -103,7 +110,8 @@ function buildServer(user: Profile) {
     "get_menu",
     {
       title: "Get menu",
-      description: "Get dishes for a restaurant, with allergen/diet flags and ETA.",
+      description:
+        "Get dishes for a restaurant, with allergen/diet flags and ETA.",
       inputSchema: { restaurant_id: z.string() },
     },
     async ({ restaurant_id }) => {
@@ -132,7 +140,8 @@ function buildServer(user: Profile) {
     "add_to_cart",
     {
       title: "Add to cart",
-      description: "Add a dish to the cart. Rejects allergens and diet violations.",
+      description:
+        "Add a dish to the cart. Rejects allergens and diet violations.",
       inputSchema: {
         dish_id: z.string(),
         quantity: z.number().int().min(1).default(1),
@@ -145,18 +154,19 @@ function buildServer(user: Profile) {
         .eq("id", dish_id)
         .single();
       const dish = data as DishRow | null;
-      if (!dish) return text({ error: "Dish not found" });
-      if (!isAllergenSafe(dish, user)) return text({ error: "Contains your allergen" });
-      if (!isDietOk(dish, user)) return text({ error: "Breaks your diet" });
+      if (!dish) return errorText({ error: "Dish not found" });
+      if (!isAllergenSafe(dish, user))
+        return errorText({ error: "Contains your allergen" });
+      if (!isDietOk(dish, user))
+        return errorText({ error: "Breaks your diet" });
 
       const { data: rest } = await supabaseAdmin
         .from("restaurants")
         .select("is_open")
         .eq("id", dish.restaurant_id)
         .single();
-      if (!rest?.is_open) return text({ error: "Restaurant closed" });
+      if (!rest?.is_open) return errorText({ error: "Restaurant closed" });
 
-      // Ek user ka ek hi cart; doosre restaurant ka item aaye to purana cart hata do
       const { data: existing } = await supabaseAdmin
         .from("carts")
         .select("*")
@@ -167,7 +177,10 @@ function buildServer(user: Profile) {
 
       for (const c of carts) {
         if (c.restaurant_id !== dish.restaurant_id) {
-          await supabaseAdmin.from("cart_items").delete().eq("cart_id", c.id);
+          await supabaseAdmin
+            .from("cart_items")
+            .delete()
+            .eq("cart_id", c.id);
           await supabaseAdmin.from("carts").delete().eq("id", c.id);
         }
       }
@@ -180,7 +193,7 @@ function buildServer(user: Profile) {
           .single();
         cart = nc as CartRow | null;
       }
-      if (!cart) return text({ error: "Could not create cart" });
+      if (!cart) return errorText({ error: "Could not create cart" });
 
       const { data: currentData } = await supabaseAdmin
         .from("cart_items")
@@ -188,7 +201,6 @@ function buildServer(user: Profile) {
         .eq("cart_id", cart.id);
       const current = (currentData || []) as CartItemRow[];
 
-      // Budget check: naya total = purana cart + ye item
       const newTotal = sumTotal(current) + dish.price * quantity;
       if (overBudget(user, newTotal)) return budgetError(user, newTotal);
 
@@ -217,7 +229,11 @@ function buildServer(user: Profile) {
   // 4. view_cart
   server.registerTool(
     "view_cart",
-    { title: "View cart", description: "Show current cart and total.", inputSchema: {} },
+    {
+      title: "View cart",
+      description: "Show current cart and total.",
+      inputSchema: {},
+    },
     async () => {
       const { data: cart } = await supabaseAdmin
         .from("carts")
@@ -240,7 +256,8 @@ function buildServer(user: Profile) {
     "preview_order",
     {
       title: "Preview order",
-      description: "Preview cart and get a confirmation id. Must be called before place_order.",
+      description:
+        "Preview cart and get a confirmation id. Show the returned items, quantities, total and delivery address to the user. Do NOT call place_order in this turn. Wait for the user's explicit yes in the next message.",
       inputSchema: {},
     },
     async () => {
@@ -250,15 +267,24 @@ function buildServer(user: Profile) {
         .eq("user_id", user.id)
         .limit(1)
         .maybeSingle();
-      if (!cart) return text({ error: "Cart empty" });
+      if (!cart) return errorText({ error: "Cart empty" });
+
       const { data } = await supabaseAdmin
         .from("cart_items")
-        .select("*")
+        .select("*, dishes(name, price)")
         .eq("cart_id", cart.id);
-      const items = (data || []) as CartItemRow[];
-      if (items.length === 0) return text({ error: "Cart empty" });
-      const total = sumTotal(items);
 
+      const items = (data || []).map((i: any) => ({
+        dish_id: i.dish_id,
+        name: i.dishes?.name ?? "Dish",
+        quantity: i.quantity,
+        unit_price: i.unit_price,
+        line_total: i.unit_price * i.quantity,
+      }));
+
+      if (items.length === 0) return errorText({ error: "Cart empty" });
+
+      const total = items.reduce((s, i) => s + i.line_total, 0);
       if (overBudget(user, total)) return budgetError(user, total);
 
       const cid = await createConfirmation(
@@ -266,9 +292,12 @@ function buildServer(user: Profile) {
         items.map((i) => ({ dish_id: i.dish_id, quantity: i.quantity })),
         total,
       );
+
       return text({
         confirmation_id: cid,
+        items,
         total,
+        delivery_address: user.address,
         needs_reconfirm: needsReconfirm(total),
         message: needsReconfirm(total)
           ? `Total Rs ${total} is above Rs 2000. Please confirm again.`
@@ -282,26 +311,79 @@ function buildServer(user: Profile) {
     "place_order",
     {
       title: "Place order",
-      description: "Place order. Requires a valid confirmation id from preview_order.",
-      inputSchema: { confirmation_id: z.string() },
+      description:
+        "Place order. Call ONLY after preview_order was shown to the user in the previous turn and the user replied with an explicit yes. Never call this immediately after preview_order, and never on a first request like 'place my order'. Above Rs 2000, pass reconfirm=true only after the user confirms again.",
+      inputSchema: {
+        confirmation_id: z.string(),
+        reconfirm: z.boolean().optional(),
+      },
     },
-    async ({ confirmation_id }) => {
+    async ({ confirmation_id, reconfirm }) => {
       const { data: cart } = await supabaseAdmin
         .from("carts")
         .select("*")
         .eq("user_id", user.id)
         .limit(1)
         .maybeSingle();
-      if (!cart) return text({ error: "Cart empty" });
+      if (!cart) return errorText({ error: "Cart empty" });
+
       const { data } = await supabaseAdmin
         .from("cart_items")
         .select("*")
         .eq("cart_id", cart.id);
       const items = (data || []) as CartItemRow[];
-      if (items.length === 0) return text({ error: "Cart empty" });
-      const total = sumTotal(items);
+      if (items.length === 0) return errorText({ error: "Cart empty" });
 
+      const total = sumTotal(items);
       if (overBudget(user, total)) return budgetError(user, total);
+
+      const { data: restaurant } = await supabaseAdmin
+        .from("restaurants")
+        .select("id, name, is_open")
+        .eq("id", cart.restaurant_id)
+        .single();
+
+      if (!restaurant) return errorText({ error: "Restaurant not found" });
+      if (!restaurant.is_open) {
+        return errorText({
+          error: `${restaurant.name} is closed right now. Order cannot be placed.`,
+        });
+      }
+
+      const dishIds = items.map((i) => i.dish_id);
+      const { data: dishData } = await supabaseAdmin
+        .from("dishes")
+        .select("*")
+        .in("id", dishIds);
+      const dishes = (dishData || []) as DishRow[];
+      const dishById = new Map(dishes.map((d) => [d.id, d]));
+
+      for (const item of items) {
+        const dish = dishById.get(item.dish_id);
+        if (!dish) {
+          return errorText({
+            error: `Dish ${item.dish_id} no longer exists`,
+          });
+        }
+        if (!isAllergenSafe(dish, user)) {
+          return errorText({
+            error: `${dish.name} contains one of your allergens. Remove it before ordering.`,
+          });
+        }
+        if (!isDietOk(dish, user)) {
+          return errorText({
+            error: `${dish.name} does not match your diet. Remove it before ordering.`,
+          });
+        }
+      }
+
+      if (needsReconfirm(total) && reconfirm !== true) {
+        return errorText({
+          error: `Total Rs ${total} is above Rs 2000. Please confirm again, then call place_order with reconfirm=true.`,
+          needs_reconfirm: true,
+          total,
+        });
+      }
 
       const check = await validateConfirmation(
         confirmation_id,
@@ -309,7 +391,7 @@ function buildServer(user: Profile) {
         items.map((i) => ({ dish_id: i.dish_id, quantity: i.quantity })),
         total,
       );
-      if (!check.ok) return text({ error: check.reason });
+      if (!check.ok) return errorText({ error: check.reason });
 
       const { data: order } = await supabaseAdmin
         .from("orders")
@@ -323,7 +405,7 @@ function buildServer(user: Profile) {
         })
         .select()
         .single();
-      if (!order) return text({ error: "Order failed" });
+      if (!order) return errorText({ error: "Order failed" });
 
       await supabaseAdmin.from("order_items").insert(
         items.map((i) => ({
@@ -333,14 +415,21 @@ function buildServer(user: Profile) {
           unit_price: i.unit_price,
         })),
       );
+
       await supabaseAdmin
         .from("confirmations")
         .update({ used: true })
         .eq("id", confirmation_id);
+
       await supabaseAdmin.from("cart_items").delete().eq("cart_id", cart.id);
       await supabaseAdmin.from("carts").delete().eq("id", cart.id);
 
-      return text({ ok: true, order_id: order.id, total, status: "PLACED" });
+      return text({
+        ok: true,
+        order_id: order.id,
+        total,
+        status: "PLACED",
+      });
     },
   );
 
@@ -359,7 +448,7 @@ function buildServer(user: Profile) {
         .eq("id", order_id)
         .eq("user_id", user.id)
         .single();
-      if (!order) return text({ error: "Order not found" });
+      if (!order) return errorText({ error: "Order not found" });
       return text({ order_id, status: order.status, total: order.total });
     },
   );
@@ -379,9 +468,9 @@ function buildServer(user: Profile) {
         .eq("id", order_id)
         .eq("user_id", user.id)
         .single();
-      if (!order) return text({ error: "Order not found" });
+      if (!order) return errorText({ error: "Order not found" });
       if (!["PLACED", "ACCEPTED"].includes(order.status))
-        return text({ error: "Order can no longer be cancelled" });
+        return errorText({ error: "Order can no longer be cancelled" });
       await supabaseAdmin
         .from("orders")
         .update({ status: "CANCELLED" })

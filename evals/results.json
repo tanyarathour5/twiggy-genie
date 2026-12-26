@@ -1,0 +1,186 @@
+{
+  "total": 25,
+  "passed": 25,
+  "failed": 0,
+  "successRate": "100.0%",
+  "averageToolCalls": 1,
+  "averageLatencyMs": 1760,
+  "estimatedCostUsd": 0,
+  "results": [
+    {
+      "name": "search Bengaluru",
+      "tool": "search_restaurants",
+      "ok": true,
+      "error": "",
+      "latencyMs": 2162
+    },
+    {
+      "name": "search Mumbai",
+      "tool": "search_restaurants",
+      "ok": true,
+      "error": "",
+      "latencyMs": 2454
+    },
+    {
+      "name": "search Delhi",
+      "tool": "search_restaurants",
+      "ok": true,
+      "error": "",
+      "latencyMs": 1700
+    },
+    {
+      "name": "search Hyderabad",
+      "tool": "search_restaurants",
+      "ok": true,
+      "error": "",
+      "latencyMs": 800
+    },
+    {
+      "name": "search Chennai",
+      "tool": "search_restaurants",
+      "ok": true,
+      "error": "",
+      "latencyMs": 2005
+    },
+    {
+      "name": "menu R001",
+      "tool": "get_menu",
+      "ok": true,
+      "error": "",
+      "latencyMs": 822
+    },
+    {
+      "name": "menu R002",
+      "tool": "get_menu",
+      "ok": true,
+      "error": "",
+      "latencyMs": 2039
+    },
+    {
+      "name": "menu R003",
+      "tool": "get_menu",
+      "ok": true,
+      "error": "",
+      "latencyMs": 1387
+    },
+    {
+      "name": "menu R004",
+      "tool": "get_menu",
+      "ok": true,
+      "error": "",
+      "latencyMs": 849
+    },
+    {
+      "name": "menu R005",
+      "tool": "get_menu",
+      "ok": true,
+      "error": "",
+      "latencyMs": 759
+    },
+    {
+      "name": "add D0001",
+      "tool": "add_to_cart",
+      "ok": true,
+      "error": "",
+      "latencyMs": 4019
+    },
+    {
+      "name": "add D0003",
+      "tool": "add_to_cart",
+      "ok": true,
+      "error": "",
+      "latencyMs": 2860
+    },
+    {
+      "name": "add D0005",
+      "tool": "add_to_cart",
+      "ok": true,
+      "error": "",
+      "latencyMs": 1588
+    },
+    {
+      "name": "add D0006",
+      "tool": "add_to_cart",
+      "ok": true,
+      "error": "",
+      "latencyMs": 2204
+    },
+    {
+      "name": "add D0008",
+      "tool": "add_to_cart",
+      "ok": true,
+      "error": "",
+      "latencyMs": 2215
+    },
+    {
+      "name": "view cart 1",
+      "tool": "view_cart",
+      "ok": true,
+      "error": "",
+      "latencyMs": 1051
+    },
+    {
+      "name": "view cart 2",
+      "tool": "view_cart",
+      "ok": true,
+      "error": "",
+      "latencyMs": 2418
+    },
+    {
+      "name": "view cart 3",
+      "tool": "view_cart",
+      "ok": true,
+      "error": "",
+      "latencyMs": 1953
+    },
+    {
+      "name": "view cart 4",
+      "tool": "view_cart",
+      "ok": true,
+      "error": "",
+      "latencyMs": 2274
+    },
+    {
+      "name": "view cart 5",
+      "tool": "view_cart",
+      "ok": true,
+      "error": "",
+      "latencyMs": 1015
+    },
+    {
+      "name": "preview 1",
+      "tool": "preview_order",
+      "ok": true,
+      "error": "",
+      "latencyMs": 1310
+    },
+    {
+      "name": "preview 2",
+      "tool": "preview_order",
+      "ok": true,
+      "error": "",
+      "latencyMs": 2010
+    },
+    {
+      "name": "preview 3",
+      "tool": "preview_order",
+      "ok": true,
+      "error": "",
+      "latencyMs": 1521
+    },
+    {
+      "name": "preview 4",
+      "tool": "preview_order",
+      "ok": true,
+      "error": "",
+      "latencyMs": 1282
+    },
+    {
+      "name": "preview 5",
+      "tool": "preview_order",
+      "ok": true,
+      "error": "",
+      "latencyMs": 1310
+    }
+  ]
+}

@@ -54,12 +54,14 @@ const toolDeclarations: FunctionDeclaration[] = [
   },
   {
     name: "preview_order",
-    description: "Preview the cart and get a confirmation id. Must be called before place_order.",
+    description:
+      "Preview the cart and get a confirmation id. Show items, quantities, total and address to the user. Do NOT place the order in this turn. Wait for the user's explicit yes in the next message.",
     parameters: { type: SchemaType.OBJECT, properties: {} },
   },
   {
     name: "place_order",
-    description: "Place the order. Requires the confirmation_id returned by preview_order.",
+    description:
+      "Place the order. Call ONLY after preview_order was shown to the user in the previous turn and the user replied with an explicit yes. Never call this immediately after preview_order, and never when the user first says 'place my order'.",
     parameters: {
       type: SchemaType.OBJECT,
       properties: { confirmation_id: { type: SchemaType.STRING } },
@@ -121,6 +123,20 @@ async function callMcpTool(
   }
 }
 
+function isExplicitYes(text: string) {
+  const t = text.trim().toLowerCase();
+  return /^(yes|yes please|yeah|yep|confirm|confirmed|ok|okay|place it|go ahead|haan|ha|han|theek hai|sure)[.! ]*$/.test(
+    t,
+  );
+}
+
+function isOrderIntent(text: string) {
+  const t = text.toLowerCase();
+  return /(place|confirm|checkout).*(order)|order.*(place|karo|kar do)|checkout/.test(
+    t,
+  );
+}
+
 export async function POST(req: NextRequest) {
   try {
     const { messages, token } = await req.json();
@@ -134,11 +150,18 @@ export async function POST(req: NextRequest) {
       systemInstruction:
         "You are Twiggy Genie, a friendly food-ordering assistant. " +
         "Use the tools to search restaurants, view menus, manage the cart, preview, place, track and cancel orders. " +
-        "Always call preview_order before place_order, and use the exact confirmation_id it returns. " +
         "Never invent dish ids, restaurant ids, or order ids — always fetch them with tools first. " +
         "Some dishes will be rejected for allergens or diet — respect those and tell the user. " +
         "When listing dishes or restaurants, present them clearly with names and prices. " +
-        "Before placing an order, tell the user the total and ask them to confirm.",
+        "ORDER CONFIRMATION RULES:\n" +
+        "1. Before placing any order, always call preview_order.\n" +
+        "2. Show the user the items, quantities, total, and delivery address.\n" +
+        '3. Then ask: "Shall I place this order? Reply yes to confirm."\n' +
+        "4. End that reply with exactly: Confirmation ID: <confirmation_id>\n" +
+        "5. Never call place_order in the same turn as preview_order.\n" +
+        "6. Only call place_order after the user's next message is an explicit yes.\n" +
+        '7. "Place my order", "order it", "go ahead", and "checkout" are NOT confirmation. They mean show the preview first.\n' +
+        "8. When the user replies yes after the preview, call place_order with the Confirmation ID shown in the previous reply.",
       tools: [{ functionDeclarations: toolDeclarations }],
     });
 
@@ -148,6 +171,15 @@ export async function POST(req: NextRequest) {
         parts: [{ text: m.content }],
       }),
     );
+
+    const lastUserMessage =
+      [...messages].reverse().find((m: { role: string }) => m.role === "user")
+        ?.content || "";
+
+    const userSaidYes = isExplicitYes(lastUserMessage);
+    const userAskedToOrder = isOrderIntent(lastUserMessage);
+
+    let previewedThisTurn = false;
 
     for (let i = 0; i < 6; i++) {
       const result = await model.generateContent({ contents });
@@ -162,12 +194,49 @@ export async function POST(req: NextRequest) {
 
         const fnResponses: Part[] = [];
         for (const c of calls) {
+          if (c.name === "place_order") {
+            if (previewedThisTurn) {
+              fnResponses.push({
+                functionResponse: {
+                  name: c.name,
+                  response: {
+                    result: {
+                      error:
+                        "Order not placed. You just showed the preview. Do not call place_order in the same turn. Ask the user to reply yes first.",
+                    },
+                  },
+                },
+              });
+              continue;
+            }
+
+            if (!userSaidYes || userAskedToOrder) {
+              fnResponses.push({
+                functionResponse: {
+                  name: c.name,
+                  response: {
+                    result: {
+                      error:
+                        "Order not placed. The user has not explicitly confirmed. Call preview_order, show items and total, and ask them to reply yes.",
+                    },
+                  },
+                },
+              });
+              continue;
+            }
+          }
+
           const out = await callMcpTool(
             origin,
             token,
             c.name,
             (c.args as Record<string, unknown>) || {},
           );
+
+          if (c.name === "preview_order") {
+            previewedThisTurn = true;
+          }
+
           fnResponses.push({
             functionResponse: { name: c.name, response: { result: out } },
           });
