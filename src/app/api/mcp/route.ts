@@ -29,7 +29,13 @@ type DishRow = {
   rating: number;
 };
 
+type CartRow = {
+  id: string;
+  restaurant_id: string;
+};
+
 type CartItemRow = {
+  id?: string;
   dish_id: string;
   quantity: number;
   unit_price: number;
@@ -37,6 +43,26 @@ type CartItemRow = {
 
 function text(obj: unknown) {
   return { content: [{ type: "text" as const, text: JSON.stringify(obj) }] };
+}
+
+function sumTotal(items: CartItemRow[]) {
+  return items.reduce((s, i) => s + i.unit_price * i.quantity, 0);
+}
+
+function hasBudget(user: Profile) {
+  return typeof user.budget === "number" && user.budget > 0;
+}
+
+function overBudget(user: Profile, total: number) {
+  return hasBudget(user) && total > user.budget;
+}
+
+function budgetError(user: Profile, total: number) {
+  return text({
+    error: `Over budget: total Rs ${total} exceeds your budget of Rs ${user.budget}.`,
+    total,
+    budget: user.budget,
+  });
 }
 
 function buildServer(user: Profile) {
@@ -107,7 +133,10 @@ function buildServer(user: Profile) {
     {
       title: "Add to cart",
       description: "Add a dish to the cart. Rejects allergens and diet violations.",
-      inputSchema: { dish_id: z.string(), quantity: z.number().default(1) },
+      inputSchema: {
+        dish_id: z.string(),
+        quantity: z.number().int().min(1).default(1),
+      },
     },
     async ({ dish_id, quantity }) => {
       const { data } = await supabaseAdmin
@@ -127,27 +156,61 @@ function buildServer(user: Profile) {
         .single();
       if (!rest?.is_open) return text({ error: "Restaurant closed" });
 
-      let { data: cart } = await supabaseAdmin
+      // Ek user ka ek hi cart; doosre restaurant ka item aaye to purana cart hata do
+      const { data: existing } = await supabaseAdmin
         .from("carts")
         .select("*")
-        .eq("user_id", user.id)
-        .eq("restaurant_id", dish.restaurant_id)
-        .maybeSingle();
+        .eq("user_id", user.id);
+      const carts = (existing || []) as CartRow[];
+      let cart: CartRow | null =
+        carts.find((c) => c.restaurant_id === dish.restaurant_id) || null;
+
+      for (const c of carts) {
+        if (c.restaurant_id !== dish.restaurant_id) {
+          await supabaseAdmin.from("cart_items").delete().eq("cart_id", c.id);
+          await supabaseAdmin.from("carts").delete().eq("id", c.id);
+        }
+      }
+
       if (!cart) {
         const { data: nc } = await supabaseAdmin
           .from("carts")
           .insert({ user_id: user.id, restaurant_id: dish.restaurant_id })
           .select()
           .single();
-        cart = nc;
+        cart = nc as CartRow | null;
       }
-      await supabaseAdmin.from("cart_items").insert({
-        cart_id: cart.id,
-        dish_id,
-        quantity,
-        unit_price: dish.price,
+      if (!cart) return text({ error: "Could not create cart" });
+
+      const { data: currentData } = await supabaseAdmin
+        .from("cart_items")
+        .select("*")
+        .eq("cart_id", cart.id);
+      const current = (currentData || []) as CartItemRow[];
+
+      // Budget check: naya total = purana cart + ye item
+      const newTotal = sumTotal(current) + dish.price * quantity;
+      if (overBudget(user, newTotal)) return budgetError(user, newTotal);
+
+      const same = current.find((i) => i.dish_id === dish_id);
+      if (same && same.id) {
+        await supabaseAdmin
+          .from("cart_items")
+          .update({ quantity: same.quantity + quantity })
+          .eq("id", same.id);
+      } else {
+        await supabaseAdmin.from("cart_items").insert({
+          cart_id: cart.id,
+          dish_id,
+          quantity,
+          unit_price: dish.price,
+        });
+      }
+      return text({
+        ok: true,
+        message: `Added ${quantity} x ${dish.name}`,
+        cart_total: newTotal,
       });
-      return text({ ok: true, message: `Added ${quantity} x ${dish.name}` });
     },
   );
 
@@ -160,6 +223,7 @@ function buildServer(user: Profile) {
         .from("carts")
         .select("*")
         .eq("user_id", user.id)
+        .limit(1)
         .maybeSingle();
       if (!cart) return text({ items: [], total: 0 });
       const { data } = await supabaseAdmin
@@ -167,8 +231,7 @@ function buildServer(user: Profile) {
         .select("*, dishes(name, price)")
         .eq("cart_id", cart.id);
       const items = (data || []) as CartItemRow[];
-      const total = items.reduce((s, i) => s + i.unit_price * i.quantity, 0);
-      return text({ items, total });
+      return text({ items, total: sumTotal(items) });
     },
   );
 
@@ -185,6 +248,7 @@ function buildServer(user: Profile) {
         .from("carts")
         .select("*")
         .eq("user_id", user.id)
+        .limit(1)
         .maybeSingle();
       if (!cart) return text({ error: "Cart empty" });
       const { data } = await supabaseAdmin
@@ -192,7 +256,11 @@ function buildServer(user: Profile) {
         .select("*")
         .eq("cart_id", cart.id);
       const items = (data || []) as CartItemRow[];
-      const total = items.reduce((s, i) => s + i.unit_price * i.quantity, 0);
+      if (items.length === 0) return text({ error: "Cart empty" });
+      const total = sumTotal(items);
+
+      if (overBudget(user, total)) return budgetError(user, total);
+
       const cid = await createConfirmation(
         user.id,
         items.map((i) => ({ dish_id: i.dish_id, quantity: i.quantity })),
@@ -203,7 +271,7 @@ function buildServer(user: Profile) {
         total,
         needs_reconfirm: needsReconfirm(total),
         message: needsReconfirm(total)
-          ? `Total Rs ${total} is above ₹2000. Please confirm again.`
+          ? `Total Rs ${total} is above Rs 2000. Please confirm again.`
           : `Total Rs ${total}. Reply yes to place the order.`,
       });
     },
@@ -222,6 +290,7 @@ function buildServer(user: Profile) {
         .from("carts")
         .select("*")
         .eq("user_id", user.id)
+        .limit(1)
         .maybeSingle();
       if (!cart) return text({ error: "Cart empty" });
       const { data } = await supabaseAdmin
@@ -229,7 +298,10 @@ function buildServer(user: Profile) {
         .select("*")
         .eq("cart_id", cart.id);
       const items = (data || []) as CartItemRow[];
-      const total = items.reduce((s, i) => s + i.unit_price * i.quantity, 0);
+      if (items.length === 0) return text({ error: "Cart empty" });
+      const total = sumTotal(items);
+
+      if (overBudget(user, total)) return budgetError(user, total);
 
       const check = await validateConfirmation(
         confirmation_id,
