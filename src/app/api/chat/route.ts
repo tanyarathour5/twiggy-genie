@@ -88,6 +88,19 @@ const toolDeclarations: FunctionDeclaration[] = [
   },
 ];
 
+type PreviewToolResult = {
+  confirmation_id?: string;
+  total?: number;
+  delivery_address?: string;
+  items?: {
+    dish_id: string;
+    name: string;
+    quantity: number;
+    unit_price: number;
+    line_total: number;
+  }[];
+};
+
 async function callMcpTool(
   origin: string,
   token: string,
@@ -137,6 +150,20 @@ function isOrderIntent(text: string) {
   );
 }
 
+function formatPreview(p: PreviewToolResult) {
+  const items = p.items || [];
+  const lines = ["Items:"];
+  for (const i of items) {
+    lines.push(`- ${i.quantity} x ${i.name} — Rs ${i.line_total}`);
+  }
+  lines.push(`Total: Rs ${p.total ?? 0}`);
+  lines.push(`Delivery address: ${p.delivery_address ?? "Not set"}`);
+  lines.push("");
+  lines.push("Shall I place this order? Reply yes to confirm.");
+  lines.push(`Confirmation ID: ${p.confirmation_id ?? ""}`);
+  return lines.join("\n");
+}
+
 export async function POST(req: NextRequest) {
   try {
     const { messages, token } = await req.json();
@@ -155,13 +182,18 @@ export async function POST(req: NextRequest) {
         "When listing dishes or restaurants, present them clearly with names and prices. " +
         "ORDER CONFIRMATION RULES:\n" +
         "1. Before placing any order, always call preview_order.\n" +
-        "2. Show the user the items, quantities, total, and delivery address.\n" +
+        "2. After preview_order, show every item from the tool result in this exact format:\n" +
+        "Items:\n" +
+        "- <quantity> x <name> — Rs <line_total>\n" +
+        "Total: Rs <total>\n" +
+        "Delivery address: <delivery_address>\n" +
         '3. Then ask: "Shall I place this order? Reply yes to confirm."\n' +
         "4. End that reply with exactly: Confirmation ID: <confirmation_id>\n" +
-        "5. Never call place_order in the same turn as preview_order.\n" +
-        "6. Only call place_order after the user's next message is an explicit yes.\n" +
-        '7. "Place my order", "order it", "go ahead", and "checkout" are NOT confirmation. They mean show the preview first.\n' +
-        "8. When the user replies yes after the preview, call place_order with the Confirmation ID shown in the previous reply.",
+        "5. Never skip the items, total, or address in the preview.\n" +
+        "6. Never call place_order in the same turn as preview_order.\n" +
+        "7. Only call place_order after the user's next message is an explicit yes.\n" +
+        '8. "Place my order", "order it", "go ahead", and "checkout" are NOT confirmation. They mean show the preview first.\n' +
+        "9. When the user replies yes after the preview, call place_order with the Confirmation ID shown in the previous reply.",
       tools: [{ functionDeclarations: toolDeclarations }],
     });
 
@@ -180,6 +212,7 @@ export async function POST(req: NextRequest) {
     const userAskedToOrder = isOrderIntent(lastUserMessage);
 
     let previewedThisTurn = false;
+    let lastPreview: PreviewToolResult | null = null;
 
     for (let i = 0; i < 6; i++) {
       const result = await model.generateContent({ contents });
@@ -235,6 +268,10 @@ export async function POST(req: NextRequest) {
 
           if (c.name === "preview_order") {
             previewedThisTurn = true;
+            const preview = out as PreviewToolResult;
+            if (preview.confirmation_id) {
+              lastPreview = preview;
+            }
           }
 
           fnResponses.push({
@@ -245,7 +282,17 @@ export async function POST(req: NextRequest) {
         continue;
       }
 
-      return NextResponse.json({ reply: response.text() });
+      const replyText = response.text();
+
+      if (lastPreview && !replyText.includes(lastPreview.confirmation_id || "__")) {
+        return NextResponse.json({ reply: formatPreview(lastPreview) });
+      }
+
+      if (lastPreview && !replyText.includes("Items:")) {
+        return NextResponse.json({ reply: formatPreview(lastPreview) });
+      }
+
+      return NextResponse.json({ reply: replyText });
     }
 
     return NextResponse.json({
