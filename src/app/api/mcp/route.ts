@@ -112,13 +112,13 @@ function buildServer(user: Profile) {
     },
   );
 
-  // 2. get_menu
+  // 2. get_menu — unsafe dishes are filtered out entirely
   server.registerTool(
     "get_menu",
     {
       title: "Get menu",
       description:
-        "Get dishes for a restaurant, with allergen/diet flags and ETA.",
+        "Get dishes for a restaurant, with allergen/diet flags and ETA. Dishes that break the user's diet or contain an allergen are omitted.",
       inputSchema: { restaurant_id: z.string() },
     },
     async ({ restaurant_id }) => {
@@ -127,18 +127,25 @@ function buildServer(user: Profile) {
         .select("*")
         .eq("restaurant_id", restaurant_id);
       const dishes = (data || []) as DishRow[];
-      const safe = dishes.map((d) => ({
-        id: d.id,
-        name: d.name,
-        veg_type: d.veg_type,
-        jain_friendly: d.jain_friendly,
-        spice_level: d.spice_level,
-        allergens: d.allergens,
-        price: d.price,
-        eta_minutes: d.prep_minutes + 12,
-        allowed: isAllergenSafe(d, user) && isDietOk(d, user),
-      }));
-      return text({ dishes: safe });
+
+      const safe = dishes
+        .filter((d) => isAllergenSafe(d, user) && isDietOk(d, user))
+        .map((d) => ({
+          id: d.id,
+          name: d.name,
+          veg_type: d.veg_type,
+          jain_friendly: d.jain_friendly,
+          spice_level: d.spice_level,
+          allergens: d.allergens,
+          price: d.price,
+          eta_minutes: d.prep_minutes + 12,
+        }));
+
+      return text({
+        restaurant_id,
+        dishes: safe,
+        hidden_count: dishes.length - safe.length,
+      });
     },
   );
 

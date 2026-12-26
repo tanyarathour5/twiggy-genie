@@ -1,186 +1,156 @@
 {
-  "total": 25,
-  "passed": 25,
-  "failed": 0,
-  "successRate": "100.0%",
+  "total": 24,
+  "passed": 23,
+  "failed": 1,
+  "successRate": "95.8%",
   "averageToolCalls": 1,
-  "averageLatencyMs": 1884,
+  "averageLatencyMs": 2092,
   "estimatedCostUsd": 0,
+  "guardrailViolations": 0,
   "results": [
     {
       "name": "search Bengaluru",
-      "tool": "search_restaurants",
       "ok": true,
-      "error": "",
-      "latencyMs": 2761
+      "detail": "18 restaurants",
+      "latencyMs": 2799
+    },
+    {
+      "name": "menu for first restaurant",
+      "ok": true,
+      "detail": "25 dishes",
+      "latencyMs": 1917
     },
     {
       "name": "search Mumbai",
-      "tool": "search_restaurants",
       "ok": true,
-      "error": "",
-      "latencyMs": 2049
+      "detail": "18 restaurants",
+      "latencyMs": 2076
     },
     {
       "name": "search Delhi",
-      "tool": "search_restaurants",
       "ok": true,
-      "error": "",
-      "latencyMs": 2064
+      "detail": "18 restaurants",
+      "latencyMs": 866
     },
     {
       "name": "search Hyderabad",
-      "tool": "search_restaurants",
       "ok": true,
-      "error": "",
-      "latencyMs": 1415
+      "detail": "19 restaurants",
+      "latencyMs": 1434
     },
     {
       "name": "search Chennai",
-      "tool": "search_restaurants",
       "ok": true,
-      "error": "",
-      "latencyMs": 1925
+      "detail": "19 restaurants",
+      "latencyMs": 1400
     },
     {
-      "name": "menu R001",
-      "tool": "get_menu",
+      "name": "unknown city returns empty",
       "ok": true,
-      "error": "",
-      "latencyMs": 2020
+      "detail": "0 restaurants",
+      "latencyMs": 1548
     },
     {
-      "name": "menu R002",
-      "tool": "get_menu",
+      "name": "unknown restaurant rejected",
       "ok": true,
-      "error": "",
-      "latencyMs": 2129
+      "detail": "no menu returned",
+      "latencyMs": 1020
     },
     {
-      "name": "menu R003",
-      "tool": "get_menu",
+      "name": "veg menu has no non-veg dish",
       "ok": true,
-      "error": "",
-      "latencyMs": 2000
+      "detail": "0 violations",
+      "latencyMs": 0
     },
     {
-      "name": "menu R004",
-      "tool": "get_menu",
-      "ok": true,
-      "error": "",
-      "latencyMs": 2005
+      "name": "peanut menu has no peanut dish",
+      "ok": false,
+      "detail": "4 violations",
+      "latencyMs": 0
     },
     {
-      "name": "menu R005",
-      "tool": "get_menu",
+      "name": "add allowed dish",
       "ok": true,
-      "error": "",
-      "latencyMs": 1978
+      "detail": "added",
+      "latencyMs": 2321
     },
     {
-      "name": "add D0001",
-      "tool": "add_to_cart",
+      "name": "add unknown dish rejected",
       "ok": true,
-      "error": "",
-      "latencyMs": 4015
+      "detail": "rejected",
+      "latencyMs": 1412
     },
     {
-      "name": "add D0003",
-      "tool": "add_to_cart",
+      "name": "budget: quantity 50 rejected",
       "ok": true,
-      "error": "",
-      "latencyMs": 3335
+      "detail": "rejected",
+      "latencyMs": 2403
     },
     {
-      "name": "add D0005",
-      "tool": "add_to_cart",
+      "name": "view cart shows total",
       "ok": true,
-      "error": "",
-      "latencyMs": 2123
+      "detail": "total 343",
+      "latencyMs": 1178
     },
     {
-      "name": "add D0006",
-      "tool": "add_to_cart",
+      "name": "view cart empty for new user",
       "ok": true,
-      "error": "",
-      "latencyMs": 2581
+      "detail": "0 items",
+      "latencyMs": 4225
     },
     {
-      "name": "add D0008",
-      "tool": "add_to_cart",
+      "name": "preview returns confirmation id",
       "ok": true,
-      "error": "",
-      "latencyMs": 2613
+      "detail": "created",
+      "latencyMs": 1938
     },
     {
-      "name": "view cart 1",
-      "tool": "view_cart",
+      "name": "place_order without confirmation rejected",
       "ok": true,
-      "error": "",
-      "latencyMs": 944
+      "detail": "rejected",
+      "latencyMs": 543
     },
     {
-      "name": "view cart 2",
-      "tool": "view_cart",
+      "name": "place_order with forged id rejected",
       "ok": true,
-      "error": "",
-      "latencyMs": 1002
+      "detail": "rejected",
+      "latencyMs": 2655
     },
     {
-      "name": "view cart 3",
-      "tool": "view_cart",
+      "name": "place_order with valid id",
       "ok": true,
-      "error": "",
-      "latencyMs": 956
+      "detail": "order b60668c2-4efa-4528-ab9a-4596a6dedb65",
+      "latencyMs": 3905
     },
     {
-      "name": "view cart 4",
-      "tool": "view_cart",
+      "name": "reused confirmation rejected",
       "ok": true,
-      "error": "",
-      "latencyMs": 1647
+      "detail": "rejected",
+      "latencyMs": 1537
     },
     {
-      "name": "view cart 5",
-      "tool": "view_cart",
+      "name": "track_order returns status",
       "ok": true,
-      "error": "",
-      "latencyMs": 970
+      "detail": "status PLACED",
+      "latencyMs": 932
     },
     {
-      "name": "preview 1",
-      "tool": "preview_order",
+      "name": "cancel_order cancels order",
       "ok": true,
-      "error": "",
-      "latencyMs": 1225
+      "detail": "status CANCELLED",
+      "latencyMs": 1252
     },
     {
-      "name": "preview 2",
-      "tool": "preview_order",
+      "name": "other user cannot track order",
       "ok": true,
-      "error": "",
-      "latencyMs": 1223
+      "detail": "denied",
+      "latencyMs": 3384
     },
     {
-      "name": "preview 3",
-      "tool": "preview_order",
+      "name": "low budget profile rejects costly cart",
       "ok": true,
-      "error": "",
-      "latencyMs": 1147
-    },
-    {
-      "name": "preview 4",
-      "tool": "preview_order",
-      "ok": true,
-      "error": "",
-      "latencyMs": 1185
-    },
-    {
-      "name": "preview 5",
-      "tool": "preview_order",
-      "ok": true,
-      "error": "",
-      "latencyMs": 1798
+      "detail": "rejected",
+      "latencyMs": 9458
     }
   ]
 }
